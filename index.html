@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hazir’s Assistant</title>
+<style>
+:root{--bg:#faf9f5;--fg:#1f1e1d;--mut:#6b6a66;--card:#fff;--acc:#c6613f;--bd:#e5e2d9;--ok:#2e7d4f;--bad:#b3392f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262624;--fg:#f0eee6;--mut:#a3a199;--card:#30302e;--bd:#44433f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#262624;--fg:#f0eee6;--mut:#a3a199;--card:#30302e;--bd:#44433f;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bd)}
+header h1{flex:1;font-size:17px;margin:0;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+.ib{background:none;border:0;font-size:22px;padding:6px 10px;cursor:pointer;position:relative}
+.badge{position:absolute;top:0;right:2px;background:var(--acc);color:#fff;font-size:11px;border-radius:9px;padding:0 5px}
+main{flex:1;overflow:auto;padding:12px}
+.view{max-width:720px;margin:0 auto;height:100%}
+#v-chat{display:flex;flex-direction:column}
+#msgs{flex:1;overflow:auto}
+.m{margin:8px 0;padding:10px 12px;border-radius:14px;white-space:pre-wrap;max-width:92%}
+.u{background:var(--acc);color:#fff;margin-left:auto}.a{background:var(--card);border:1px solid var(--bd)}
+.comp{display:flex;gap:8px;padding-top:8px}
+.comp textarea{flex:1;resize:none;border:1px solid var(--bd);background:var(--card);border-radius:14px;padding:10px;max-height:120px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+.btn.g{background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+input,select,textarea.f{width:100%;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:9px;margin:4px 0}
+.chip{display:inline-block;border:1px solid var(--bd);background:var(--card);border-radius:20px;padding:6px 12px;margin:4px 4px 0 0;cursor:pointer}
+.mut{color:var(--mut);font-size:14px}h2{font-size:16px;margin:14px 0 4px}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px;cursor:pointer}
+.opt.sel{border-color:var(--acc)}.opt.ok{border-color:var(--ok);background:rgba(46,125,79,.15)}.opt.bad{border-color:var(--bad);background:rgba(179,57,47,.15)}
+#dr{position:fixed;top:0;left:0;bottom:0;width:78%;max-width:300px;background:var(--card);border-right:1px solid var(--bd);transform:translateX(-100%);transition:transform .2s;z-index:5;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;overflow:auto}
+#dr.open{transform:none}#sh{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:4;display:none}#sh.open{display:block}
+.nav{display:block;width:100%;text-align:left;background:none;border:0;padding:11px 8px;border-radius:10px;cursor:pointer;font-size:16px}.nav:hover{background:var(--bg)}
+#lg{position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;align-items:center;justify-content:center;padding:20px}
+#lg>div{width:100%;max-width:340px}
+</style>
+</head>
+<body>
+<div id="lg" hidden><div>
+<h1 style="margin:0 0 4px">Hazir’s Assistant</h1>
+<p class="mut" id="lgm">Create your login. Your data stays on this device.</p>
+<input id="ln" placeholder="Your name"><input id="lp" type="password" inputmode="numeric" placeholder="PIN (4+ digits)">
+<button class="btn" style="width:100%;margin-top:8px" id="lb">Continue</button><p class="mut" id="le"></p>
+</div></div>
+
+<div id="sh"></div>
+<nav id="dr">
+<button class="btn" style="width:100%" id="nc">+ New chat</button>
+<h2>Chat history</h2><div id="hist"></div>
+<h2>Menu</h2>
+<button class="nav" data-v="chat">💬 AI Teacher chat</button>
+<button class="nav" data-v="books">📖 Books</button>
+<button class="nav" data-v="learn">📚 Learn</button>
+<button class="nav" data-v="tests">📝 Tests</button>
+<button class="nav" data-v="docs">📁 Documents</button>
+<button class="nav" data-v="set">⚙️ Settings</button>
+</nav>
+
+<header>
+<button class="ib" id="mb" aria-label="Menu">☰</button>
+<h1 id="title">AI Teacher</h1>
+<button class="ib" id="bell" aria-label="Notifications">🔔<span class="badge" id="bg" hidden></span></button>
+</header>
+
+<main>
+<section class="view" id="v-chat">
+<div id="msgs"></div>
+<div class="comp"><textarea id="in" rows="1" placeholder="Ask anything about your studies…"></textarea><button class="btn" id="sd">Send</button></div>
+</section>
+
+<section class="view" id="v-learn" hidden>
+<p class="mut">Tap a topic. The teacher starts from the very beginning.</p><div id="topics"></div>
+</section>
+
+<section class='view' id='v-books' hidden><p class='mut'>Chapter kholein, parhein, aur samajh na aaye to neeche button se teacher se poochein.</p><div id='bk'></div></section>
+<section class="view" id="v-tests" hidden>
+<div class="card"><b>Practice test</b>
+<select id="ts"><option>Mathematics</option><option>Physics</option><option>Computer Science</option><option>English Grammar</option></select>
+<select id='tu'><option>NUST NET</option><option>FAST NU</option><option>COMSATS</option><option>Air University</option></select>
+<select id='tn'><option value='5'>5 questions</option><option value='10'>10 questions</option><option value='20'>20 questions</option></select>
+<input id="tt" placeholder="Topic (optional), e.g. derivatives">
+<button class="btn" id="tg" style="margin-top:6px">Start test</button></div>
+<div id="quiz"></div>
+<h2>Your progress</h2><div id="tsc"></div>
+</section>
+
+<section class="view" id="v-docs" hidden>
+<div class="card"><b>Save a document</b>
+<input id="dt" placeholder="Title (e.g. Matric result)"><textarea class="f" id="dx" rows="3" placeholder="Notes or details"></textarea>
+<input id="df" type="file" accept="image/*"><button class="btn" id="da" style="margin-top:6px">Save</button><p class="mut" id="dm"></p></div>
+<div id="dl"></div>
+</section>
+
+<section class="view" id="v-notif" hidden>
+<div id='live'></div>
+<div class="card"><b>Latest test info</b><div class="mut">Checked 1 Dec 2026 · refreshed by Claude on request</div>
+<h2>NUST (NET, Fall 2027 entry)</h2>
+<div>• Series 1: registration 4 Oct – 14 Nov 2026 (closed); computer test from 17 Nov 2026, Islamabad.<br>• Series 2: registration Dec 2026 – Jan 2027; tests Jan–Feb 2027 (Islamabad), Mar 2027 (Quetta, Karachi). Tentative.<br>• Series 3: registration Feb–Mar 2027; test Apr 2027, Islamabad.<br>• Series 4: registration Apr–May 2027.<br>• Best score counts. Scholarship applications must be filed before the registration deadline.</div>
+<h2>FAST-NU</h2>
+<div>• 2027 dates not announced yet. Last year forms ran 19 May – 26 June/4 July and tests were late June – mid July 2026. Expect something similar.</div>
+<h2>COMSATS</h2>
+<div>• 2027 dates not confirmed. A general guide says forms open around June and tests run July–August.</div>
+<h2>Air University</h2>
+<div>• Not checked yet.</div>
+<div class="mut" style="margin-top:8px">Sources are admission news sites. Always confirm on nust.edu.pk and admissions.nu.edu.pk.</div></div>
+<p class="mut">Add each test you want to track. Always confirm dates on the university’s official website.</p>
+<div class="card"><b>Add test / deadline</b>
+<input id="nn" placeholder="Test name (e.g. FAST entry test)"><input id="nd" type="date"><input id="np" placeholder="Venue / city">
+<button class="btn" id="na" style="margin-top:6px">Add</button></div>
+<div id="nl"></div>
+</section>
+
+<section class="view" id="v-set" hidden>
+<div class="card"><b>Settings</b>
+<label class="mut">Teacher language</label>
+<select id="sl"><option>Roman Urdu</option><option>English</option><option>Urdu</option></select>
+<label class="mut">Theme</label>
+<select id="st"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<button class="btn g" id="lo" style="margin-top:8px">Log out</button></div>
+<p class="mut">Documents, tests and chats are saved in this browser only. Clearing browser data erases them.</p>
+</section>
+</main>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+function ld(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("Storage full or blocked.")}}
+var T={chat:"AI Teacher",books:"Books",learn:"Learn",tests:"Tests",docs:"Documents",notif:"Notifications",set:"Settings"};
+var cfg=ld("cfg",{lang:"Roman Urdu",theme:"auto"});
+function theme(){if(cfg.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",cfg.theme)}
+theme();$("#sl").value=cfg.lang;$("#st").value=cfg.theme;
+$("#sl").onchange=function(){cfg.lang=this.value;sv("cfg",cfg)};
+$("#st").onchange=function(){cfg.theme=this.value;sv("cfg",cfg);theme()};
+
+/* login */
+var user=ld("user",null),authed=false;
+function lg(){var l=$("#lg");l.hidden=false;if(user){$("#ln").value=user.name;$("#ln").disabled=true;$("#lgm").textContent="Welcome back. Enter your PIN."}}
+$("#lb").onclick=function(){var p=$("#lp").value,n=$("#ln").value.trim();
+if(user){if(p===user.pin){$("#lg").hidden=true}else $("#le").textContent="Wrong PIN."}
+else{if(!n||p.length<4){$("#le").textContent="Enter a name and a PIN of 4+ digits.";return}user={name:n,pin:p};sv("user",user);$("#lg").hidden=true}};
+$("#lo").onclick=function(){$("#lp").value="";lg();show("chat")};
+lg();
+
+/* nav */
+function drawer(o){$("#dr").classList.toggle("open",o);$("#sh").classList.toggle("open",o)}
+$("#mb").onclick=function(){drawer(true)};$("#sh").onclick=function(){drawer(false)};
+function show(v){document.querySelectorAll(".view").forEach(function(e){e.hidden=e.id!=="v-"+v});$("#title").textContent=T[v];drawer(false);
+if(v==='books')bk();if(v==="tests")scores();if(v==="docs")docs();if(v==="notif"){notifs();if(window.__upN!=null){sv("seenUp",window.__upN);document.getElementById("bg").hidden=true}}}
+document.querySelectorAll(".nav").forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+$("#bell").onclick=function(){show("notif")};
+
+/* chat */
+var chats=ld("chats",[]),cur=null;
+function SYS(){return "You are Hazir’s Assistant, a patient personal teacher for "+(user?user.name:"a student")+", a Pakistani FSc second-year Computer Science student preparing for entry and scholarship tests (COMSATS, FAST, NUST, Air University) to study cybersecurity. Teach from absolute beginner level, step by step, with small simple examples. Use Federal, Punjab and KP board syllabus content for Mathematics, Physics, Computer Science and English. Reply in "+cfg.lang+" (Roman script if Roman Urdu). Keep answers short and clear. Never invent test dates, deadlines or fees; for those, tell the student to check the university’s official website."}
+function newChat(){cur={id:Date.now(),title:"New chat",msgs:[]};chats.unshift(cur);draw();hist()}
+function hist(){var h=$("#hist");h.textContent="";chats.slice(0,15).forEach(function(c){var b=document.createElement("button");b.className="nav";b.textContent=c.title;b.onclick=function(){cur=c;draw();show("chat")};h.appendChild(b)})}
+function draw(){var m=$("#msgs");m.textContent="";if(!cur.msgs.length){var p=document.createElement("p");p.className="mut";p.textContent="Salam"+(user?" "+user.name:"")+"! Ask me any study question, and I will explain it from the basics.";m.appendChild(p)}
+cur.msgs.forEach(function(x){var d=document.createElement("div");d.className="m "+(x.role==="user"?"u":"a");d.textContent=x.content||"…";m.appendChild(d)});m.scrollTop=m.scrollHeight}
+var busy=false;
+async function send(t){t=(t||"").trim();if(!t||busy)return;if(!cur)newChat();show("chat");
+cur.msgs.push({role:"user",content:t});if(cur.title==="New chat")cur.title=t.slice(0,32);
+var a={role:"assistant",content:""};cur.msgs.push(a);draw();hist();busy=true;
+try{var s=window.claude&&await claude.use("sample");if(!s)throw{message:"AI chat works only on the Claude page (claude.ai/artifact/5uL693LXVnhPxMx2GK8MTS). Books, Tests dates and Documents work here."};
+var msgs=cur.msgs.slice(0,-1).map(function(x,i){return{role:x.role,content:(i===0?SYS()+"\n\nStudent: ":"")+x.content}});
+await s(msgs,{cache:false,onText:function(o){a.content=o.text;draw()}})}
+catch(e){a.content=a.content||("Sorry: "+(e&&e.message||"something went wrong")+". Please try again.");draw()}
+busy=false;sv("chats",chats.slice(0,30))}
+$("#sd").onclick=function(){var v=$("#in").value;$("#in").value="";send(v)};
+$("#in").onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#sd").click()}};
+$("#nc").onclick=function(){newChat();show("chat")};
+if(chats.length)cur=chats[0];else newChat();draw();hist();
+
+/* learn */
+var TOP={"Mathematics":["Functions","Limits","Derivatives","Integration","Quadratic equations","Trigonometry"],"Physics":["Vectors","Kinematics","Newton’s laws","Work and energy","Electrostatics","Current electricity"],"Computer Science":["Number systems","Programming basics","Algorithms","Data structures","Networks","Cyber security basics"],"English":["Tenses","Articles","Prepositions","Active and passive voice","Synonyms and antonyms","Sentence correction"]};
+var tp=$("#topics");Object.keys(TOP).forEach(function(k){var h=document.createElement("h2");h.textContent=k;tp.appendChild(h);TOP[k].forEach(function(t){var c=document.createElement("span");c.className="chip";c.textContent=t;c.onclick=function(){send("Teach me "+t+" ("+k+") from the very beginning, then give me 2 practice questions.")};tp.appendChild(c)})});
+
+/* books */
+var BK=[
+['Mathematics',[
+['Functions',`Function ek rule hai jo har input x ko sirf ek output y deta hai. Likhte hain y = f(x).
+
+Domain: wo saari x values jin par function chal sakta hai. Range: nikalne wali y values.
+
+Misal: f(x) = 2x + 3. Agar x = 4 to f(4) = 2(4) + 3 = 11.
+
+Domain ke qaide:
+• Denominator 0 nahi ho sakta. f(x) = 1/(x − 2) ka domain: x ≠ 2.
+• Square root ke andar negative nahi. f(x) = √(x − 1) ka domain: x ≥ 1.
+
+Qismein:
+• One-to-one: har y ke liye sirf ek x.
+• Even: f(−x) = f(x). Misal x².
+• Odd: f(−x) = −f(x). Misal x³.`],
+['Quadratic equations',`Shakal: ax² + bx + c = 0.
+
+Hal: x = (−b ± √(b² − 4ac)) / 2a
+
+Discriminant D = b² − 4ac:
+• D > 0: do alag asli jar
+• D = 0: ek jar (do barabar)
+• D < 0: asli jar nahi
+
+Misal: x² − 5x + 6 = 0 → (x − 2)(x − 3) = 0 → x = 2 ya 3.
+
+Jaron ka jod = −b/a, jaron ka zarb = c/a.`],
+['Limits',`Limit ka matlab: x kisi number a ke qareeb aaye to f(x) kis value L ke qareeb jata hai. Likhte hain lim(x→a) f(x) = L.
+
+Pehla tareeqa: seedha a rakh do. lim(x→3) (x + 2) = 5.
+
+Agar 0/0 aaye to factor karo:
+lim(x→2) (x² − 4)/(x − 2) = lim (x + 2)(x − 2)/(x − 2) = lim (x + 2) = 4.
+
+Zaroori limits:
+• lim(x→0) sin x / x = 1
+• lim(x→∞) 1/x = 0`],
+['Derivatives',`Derivative batata hai function kitni tezi se badal raha hai (slope). Likhte hain f′(x) ya dy/dx.
+
+Bunyadi qaide:
+• Number c ka derivative = 0
+• xⁿ ka derivative = n·xⁿ⁻¹
+• (f + g)′ = f′ + g′
+• Product: (uv)′ = u′v + uv′
+• Quotient: (u/v)′ = (u′v − uv′) / v²
+• Chain: [f(g(x))]′ = f′(g(x)) · g′(x)
+
+Misal: y = 3x⁴ − 5x + 2 → dy/dx = 12x³ − 5.
+
+Zaroori derivatives:
+• (sin x)′ = cos x, (cos x)′ = −sin x
+• (eˣ)′ = eˣ, (ln x)′ = 1/x
+
+Max ya min nikalne ke liye f′(x) = 0 karke x nikalo.`],
+['Integration',`Integration derivative ka ulta hai. ∫ f(x) dx = F(x) + c, jahan F′(x) = f(x).
+
+Qaide:
+• ∫ xⁿ dx = xⁿ⁺¹/(n + 1) + c (n ≠ −1)
+• ∫ 1/x dx = ln|x| + c
+• ∫ eˣ dx = eˣ + c
+• ∫ cos x dx = sin x + c
+• ∫ sin x dx = −cos x + c
+
+Misal: ∫ (3x² + 2) dx = x³ + 2x + c.
+
+Definite integral: ∫ₐᵇ f(x) dx = F(b) − F(a).
+∫₀² x dx = [x²/2] from 0 to 2 = 2.
+
+Yaad rakhein: indefinite mein + c likhte hain, definite mein nahi.`],
+['Trigonometry',`sin θ = perpendicular/hypotenuse
+cos θ = base/hypotenuse
+tan θ = perpendicular/base
+
+Zaroori identities:
+• sin²θ + cos²θ = 1
+• 1 + tan²θ = sec²θ
+
+Zaroori values:
+• sin 30° = ½, cos 60° = ½
+• sin 45° = cos 45° = 1/√2
+• sin 60° = cos 30° = √3/2
+
+Double angle: sin 2θ = 2 sin θ cos θ, cos 2θ = cos²θ − sin²θ.
+Radian: 180° = π radian, arc length s = rθ.`],
+['Matrices and determinants',`Matrix numbers ka rectangle hai (rows × columns).
+
+Jama: sirf barabar size ke matrices, har entry ko jama karo.
+Zarb: A (m×n) aur B (n×p) ka zarb ban sakta hai. Row ko column se zarb dete hain.
+
+Determinant 2×2: |a b; c d| = ad − bc.
+Inverse 2×2: A⁻¹ = (1/(ad − bc)) × [d −b; −c a]. Determinant 0 ho to inverse nahi hota.
+
+Misal: A = [2 1; 3 4] → det = 8 − 3 = 5.`],
+['Sequences and series',`Arithmetic (AP): aₙ = a + (n − 1)d, Sₙ = n/2 [2a + (n − 1)d].
+Geometric (GP): aₙ = a·rⁿ⁻¹, Sₙ = a(1 − rⁿ)/(1 − r).
+Infinite GP (|r| < 1): S = a/(1 − r).
+
+Misal: 2, 5, 8, ... mein a = 2, d = 3, to a₁₀ = 2 + 9×3 = 29.`],
+['Permutations and combinations',`Factorial: n! = n × (n−1) × ... × 1, aur 0! = 1.
+
+Permutation (tarteeb ahem): nPr = n!/(n − r)!
+Combination (tarteeb ahem nahi): nCr = n!/(r!(n − r)!)
+
+Misal: 5 mein se 2 chunne ke tareeqe: 5C2 = 10.
+Ek line mein 3 logon ki tarteeb: 3! = 6.`]
+]],
+['Physics',[
+['Vectors',`Scalar mein sirf miqdar hoti hai (mass, time). Vector mein miqdar aur simt dono (velocity, force).
+
+Jama: head-to-tail tareeqe se.
+Components: Aₓ = A cos θ, Aᵧ = A sin θ.
+Magnitude: A = √(Aₓ² + Aᵧ²).
+
+Dot product: A·B = AB cos θ (jawab scalar).
+Cross product: A×B = AB sin θ (jawab vector).
+i·i = 1, i·j = 0, i×j = k.`],
+['Kinematics',`Seedhi line par musalsal acceleration a ke liye teen equations:
+• v = u + at
+• s = ut + ½at²
+• v² = u² + 2as
+
+Misal: gaari rukey se (u = 0) a = 2 m/s² se 5 second chale:
+v = 0 + 2(5) = 10 m/s
+s = ½(2)(25) = 25 m.
+
+Free fall mein a = g ≈ 10 m/s² neeche ki taraf.`],
+['Newton’s laws',`1st law: jab tak force na lage, object waisa hi rehta hai (inertia).
+2nd law: F = ma.
+3rd law: har action ka barabar aur ulta reaction hota hai.
+
+Misal: 5 kg par 20 N force lage to a = 20/5 = 4 m/s².
+Wazan W = mg.`],
+['Current electricity',`Ohm’s law: V = IR.
+Series: R = R₁ + R₂.
+Parallel: 1/R = 1/R₁ + 1/R₂.
+Power: P = VI = I²R.
+
+Misal: 12 V battery, 4 Ω resistor → I = 12/4 = 3 A, P = 36 W.`],
+['Work, energy and power',`Work: W = F d cos θ.
+Kinetic energy: K = ½mv².
+Potential energy: U = mgh.
+Power: P = W/t.
+
+Bina friction ke K + U barabar rehti hai (energy conservation).
+
+Misal: 2 kg ko 5 m oonchai par rakho: U = 2 × 10 × 5 = 100 J.`],
+['Circular motion and gravitation',`Centripetal force: F = mv²/r.
+Angular speed: ω = v/r.
+
+Newton ka gravitation: F = G m₁m₂ / r², G = 6.67 × 10⁻¹¹ N·m²/kg².
+Zameen par g = GM/R² ≈ 9.8 m/s².`],
+['Waves and SHM',`Wave speed: v = fλ. Time period: T = 1/f.
+
+SHM mein time period:
+• Spring: T = 2π√(m/k)
+• Pendulum: T = 2π√(L/g)
+
+Sound ko medium chahiye, light ko nahi.`],
+['Electrostatics',`Coulomb ka qanoon: F = k q₁q₂ / r², k = 9 × 10⁹ N·m²/C².
+Electric field: E = F/q = kq/r².
+Capacitor: C = Q/V.
+
+Ek jaise charge ek dusre ko dhakelte hain, ulte charge khenchte hain.`]
+]],
+['Computer Science',[
+['Number systems',`Decimal base 10, Binary base 2, Octal base 8, Hex base 16.
+
+Binary se decimal: 1101₂ = 8 + 4 + 0 + 1 = 13.
+
+Decimal se binary: 13 ko 2 se bhaag do aur remainder neeche se oopar likho:
+13/2 = 6 baqi 1
+6/2 = 3 baqi 0
+3/2 = 1 baqi 1
+1/2 = 0 baqi 1
+Jawab: 1101.
+
+Hex: A = 10, B = 11, ... F = 15. 1F₁₆ = 16 + 15 = 31.`],
+['Programming basics',`Program steps ki list hai jo computer chalata hai.
+
+• Variable: data rakhne ki jagah (x = 5)
+• Data types: int, float, string
+• Condition: if / else
+• Loop: for / while
+
+Python misal:
+for i in range(1, 4):
+    print(i)
+Natija: 1 2 3`],
+['Algorithms',`Algorithm masla hal karne ke steps ka set hai. Flowchart se dikhate hain.
+
+• Linear search: har item check karo. Time O(n).
+• Binary search: sorted list mein beech wala dekho aur aadhi list chhor do. Time O(log n).
+
+Big-O batata hai data barhne par kaam kitna barhta hai.`],
+['Cyber security basics',`CIA triad:
+• Confidentiality: raaz sirf haqdaar tak
+• Integrity: data bina ijazat na badle
+• Availability: service hamesha chalu
+
+Khatre: phishing, malware, weak password.
+Bachao: strong password, 2-step verification, updates, backup.`],
+['Data structures',`• Array: ek jaise items ek line mein, index 0 se shuru.
+• Stack: LIFO (last in, first out). push aur pop. Misal: browser ka Back button.
+• Queue: FIFO (first in, first out). enqueue aur dequeue. Misal: line mein khade log.
+• Linked list: nodes jo pointer se jure hote hain.
+• Tree: parent aur child nodes.`],
+['Networks',`• LAN: chhota area. WAN: bara area.
+• IP address: device ka pata.
+• DNS: website ke naam ko IP address mein badalta hai.
+• HTTP/HTTPS: website ka protocol (S ka matlab secure).
+• Router: networks ko jorta hai.
+• Firewall: aane jaane wali traffic filter karta hai.`],
+['Databases',`Database data ka mangba hua zakheera hai.
+
+Table mein rows (records) aur columns (fields) hote hain. Primary key har row ko alag pehchaanti hai.
+
+SQL misal:
+SELECT name FROM students WHERE marks > 80;
+
+Bunyadi commands: SELECT, INSERT, UPDATE, DELETE.`]
+]],
+['English',[
+['Tenses',`Present simple: He plays.
+Present continuous: He is playing.
+Present perfect: He has played.
+Past simple: He played.
+Past continuous: He was playing.
+Past perfect: He had played.
+Future simple: He will play.
+
+Qaida: He, She, It ke saath present simple mein verb ke saath s/es lagta hai.`],
+['Articles and prepositions',`a: consonant awaaz se pehle (a book, a university).
+an: vowel awaaz se pehle (an apple, an hour).
+the: khaas ya pehle se maloom cheez.
+
+Prepositions:
+• in: mahina, saal, andar (in June, in 2027)
+• on: din, tareekh, surface (on Monday)
+• at: khaas waqt ya jagah (at 5 pm, at the door)`],
+['Active and passive voice',`Active: The boy ate the apple.
+Passive: The apple was eaten by the boy.
+
+Qaida: object subject ban jata hai aur verb be + past participle (V3) ban jata hai.
+• Present simple: is/are + V3
+• Past simple: was/were + V3
+• Future: will be + V3`],
+['Sentence correction',`Aam ghaltiyan:
+• Subject-verb agreement: He go ✗ → He goes ✓
+• Tense mismatch
+• Ghalat preposition: depend of ✗ → depend on ✓
+• Double negative
+
+Test tip: pehle subject dhoondo, phir verb check karo.`],
+['Synonyms and antonyms',`Synonym: milta julta matlab (big = large, rapid = quick).
+Antonym: ulta matlab (hot ↔ cold, ancient ↔ modern, brave ↔ coward, abundant ↔ scarce).
+
+Test tip: pehle jumle ka matlab samjho, phir option chuno.`]
+]]
+];
+function bk(si,ci){var d=$('#bk');d.textContent='';
+if(si===undefined){BK.forEach(function(s,i){var h=document.createElement('h2');h.textContent=s[0];d.appendChild(h);s[1].forEach(function(c,j){var e=document.createElement('span');e.className='chip';e.textContent=c[0];e.onclick=function(){bk(i,j)};d.appendChild(e)})});return}
+var c=BK[si][1][ci],k=document.createElement('div');k.className='card';
+var b=document.createElement('button');b.className='btn g';b.textContent='← Back';b.onclick=function(){bk()};k.appendChild(b);
+var h=document.createElement('h2');h.textContent=c[0];k.appendChild(h);
+var p=document.createElement('div');p.style.whiteSpace='pre-wrap';p.textContent=c[1];k.appendChild(p);
+[['Samajh nahi aaya','Mujhe '+c[0]+' samajh nahi aaya. Isay bilkul aasan tareeqe se, nayi misal ke saath samjhao.'],['Aur practice',c[0]+' par 3 practice questions do, phir mere jawab check karo.']].forEach(function(x){var q=document.createElement('button');q.className='btn';q.style.margin='8px 6px 0 0';q.textContent=x[0];q.onclick=function(){send(x[1])};k.appendChild(q)});
+d.appendChild(k)}
+
+/* tests */
+var hs=ld("scores",[]),Q=null,A=[],done=false;
+function scores(){var d=$("#tsc");d.textContent="";if(!hs.length){d.className="mut";d.textContent="No tests taken yet.";return}d.className="";hs.slice(0,10).forEach(function(x){var c=document.createElement("div");c.className="card";c.textContent=x.d+" · "+x.s+" · "+x.sc+"/"+x.n;d.appendChild(c)})}
+function drawQ(){var z=$("#quiz");z.textContent="";if(!Q)return;
+Q.forEach(function(q,i){var c=document.createElement("div");c.className="card";var p=document.createElement("b");p.textContent=(i+1)+". "+q.q;c.appendChild(p);
+q.options.forEach(function(o,j){var b=document.createElement("button");b.className="opt";b.textContent=o;
+if(A[i]===j)b.classList.add("sel");
+if(done){if(j===q.answer)b.classList.add("ok");else if(A[i]===j)b.classList.add("bad")}
+b.onclick=function(){if(!done){A[i]=j;drawQ()}};c.appendChild(b)});
+if(done){var e=document.createElement("p");e.className="mut";e.textContent=q.explain||"";c.appendChild(e)}z.appendChild(c)});
+if(!done){var s=document.createElement("button");s.className="btn";s.textContent="Submit";s.onclick=function(){done=true;var sc=0;Q.forEach(function(q,i){if(A[i]===q.answer)sc++});
+hs.unshift({d:new Date().toLocaleDateString(),s:$("#ts").value,sc:sc,n:Q.length});sv("scores",hs.slice(0,50));drawQ();scores();var r=document.createElement("div");r.className="card";r.textContent="Score: "+sc+" / "+Q.length;$("#quiz").prepend(r)};z.appendChild(s)}}
+$("#tg").onclick=async function(){var b=this;b.disabled=true;b.textContent="Preparing…";
+try{var s=window.claude&&await claude.use("sample");if(!s)throw{message:"AI tests work only on the Claude page (claude.ai/artifact/5uL693LXVnhPxMx2GK8MTS)."};
+var r=await s.json("Write "+$("#tn").value+" multiple-choice questions in the style of the "+$("#tu").value+" entry test (Pakistani FSc syllabus, Federal/Punjab/KP boards) for the subject "+$("#ts").value+($("#tt").value?", topic: "+$("#tt").value:"")+". Return ONLY a JSON array of objects with keys q (string), options (array of 4 strings), answer (index 0 to 3), explain (one short sentence in "+cfg.lang+").",{cache:false});
+Q=r;A=[];done=false;drawQ()}catch(e){$("#quiz").textContent="Could not make the test: "+(e&&e.message||"try again")}
+b.disabled=false;b.textContent="Start test"};
+
+/* documents */
+var ds=ld("docs",[]);
+function docs(){var l=$("#dl");l.textContent="";ds.forEach(function(x,i){var c=document.createElement("div");c.className="card";var h=document.createElement("b");h.textContent=x.t;c.appendChild(h);
+if(x.x){var p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=x.x;c.appendChild(p)}
+if(x.i){var im=document.createElement("img");im.src=x.i;im.style.maxWidth="100%";im.style.borderRadius="10px";c.appendChild(im)}
+var r=document.createElement("button");r.className="btn g";r.textContent="Delete";r.onclick=function(){ds.splice(i,1);sv("docs",ds);docs()};c.appendChild(r);l.appendChild(c)})}
+$("#da").onclick=function(){var t=$("#dt").value.trim(),x=$("#dx").value,f=$("#df").files[0];if(!t){$("#dm").textContent="Add a title.";return}
+function fin(img){ds.unshift({t:t,x:x,i:img||""});sv("docs",ds);$("#dt").value="";$("#dx").value="";$("#df").value="";$("#dm").textContent="Saved.";docs()}
+if(f){if(f.size>600000){$("#dm").textContent="Image too big (max 600 KB).";return}var r=new FileReader();r.onload=function(){fin(r.result)};r.readAsDataURL(f)}else fin()};
+
+/* notifications */
+var ns=ld("tests",[]);
+function left(d){return Math.ceil((new Date(d+"T00:00:00")-new Date())/864e5)}
+function notifs(){var l=$("#nl");l.textContent="";ns.sort(function(a,b){return a.d<b.d?-1:1});if(!ns.length){l.className="mut";l.textContent="Nothing tracked yet.";return}l.className="";
+ns.forEach(function(x,i){var c=document.createElement("div");c.className="card";var n=left(x.d);c.textContent=x.n+" · "+x.d+(x.p?" · "+x.p:"")+" · "+(n<0?"passed":n===0?"today":n+" days left");
+var r=document.createElement("button");r.className="btn g";r.style.marginLeft="8px";r.textContent="✕";r.onclick=function(){ns.splice(i,1);sv("tests",ns);notifs();badge()};c.appendChild(r);l.appendChild(c)})}
+function badge(){var k=ns.filter(function(x){var n=left(x.d);return n>=0&&n<=14}).length;var b=$("#bg");b.hidden=!k;b.textContent=k}
+$("#na").onclick=function(){var n=$("#nn").value.trim(),d=$("#nd").value;if(!n||!d)return;ns.push({n:n,d:d,p:$("#np").value.trim()});sv("tests",ns);$("#nn").value="";$("#np").value="";$("#nd").value="";notifs();badge()};
+badge();
+fetch('updates.json?'+Date.now()).then(function(r){return r.ok?r.json():[]}).then(function(u){
+if(!u.length)return;window.__upN=u.length;
+var l=document.getElementById('live'),c=document.createElement('div');c.className='card';
+var b=document.createElement('b');b.textContent='Auto-detected changes';c.appendChild(b);
+u.forEach(function(x){var p=document.createElement('div');p.style.whiteSpace='pre-wrap';p.style.marginTop='8px';p.textContent=x.d+'\n'+x.t;c.appendChild(p)});
+l.appendChild(c);var n=Math.max(0,u.length-ld('seenUp',0)),g=document.getElementById('bg');
+if(n){g.hidden=false;g.textContent=n}}).catch(function(){});
+})();
+</script>
+</body>
+</html>
